@@ -1,14 +1,15 @@
 {
   "name": "whatsapp-invoice-service-baileys",
   "version": "1.0.0",
-  "main": "index.js",
+  "private": true,
+  "main": "whatsapp-service.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node whatsapp-service.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "WhatsApp invoice service using Baileys",
   "dependencies": {
     "@whiskeysockets/baileys": "^7.0.0-rc13",
     "cors": "^2.8.6",
