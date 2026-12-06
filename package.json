@@ -4,7 +4,8 @@
   "private": true,
   "main": "whatsapp-service.js",
   "scripts": {
-    "start": "node whatsapp-service.js"
+    "start": "node whatsapp-service.js",
+    "postinstall": "patch-package"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +17,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "multer": "^2.2.0",
+    "patch-package": "^8.0.1",
     "pino": "^10.3.1",
     "qrcode": "^1.5.4",
     "ws": "^8.21.1"

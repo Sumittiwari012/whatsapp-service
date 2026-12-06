@@ -35,7 +35,18 @@ async function startSock() {
   isStarting = true;
   try {
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_FOLDER);
-    const { version } = await fetchLatestBaileysVersion();
+    // fetchLatestBaileysVersion() can return a stale build that WhatsApp rejects (405), so never go below this one.
+    const MIN_WA_VERSION = [2, 3000, 1044015310];
+    let version = MIN_WA_VERSION;
+    try {
+      const latest = (await fetchLatestBaileysVersion()).version;
+      const newer = latest[0] > MIN_WA_VERSION[0] ||
+        (latest[0] === MIN_WA_VERSION[0] && (latest[1] > MIN_WA_VERSION[1] ||
+        (latest[1] === MIN_WA_VERSION[1] && latest[2] > MIN_WA_VERSION[2])));
+      if (newer) version = latest;
+    } catch (e) {
+      console.warn('fetchLatestBaileysVersion failed, using pinned version:', e.message);
+    }
     console.log('Using Baileys/WA version:', version);
 
     sock = makeWASocket({
@@ -68,7 +79,8 @@ async function startSock() {
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         console.log('Connection closed. Status code:', statusCode, 'Reconnecting:', shouldReconnect);
         isStarting = false;
-        if (shouldReconnect) startSock();
+        // wait before retrying so a failing connection is not hammered several times a second
+        if (shouldReconnect) setTimeout(startSock, 5000);
       }
     });
   } catch (err) {
