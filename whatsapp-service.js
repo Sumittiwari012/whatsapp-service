@@ -1,4 +1,22 @@
 require('dotenv').config();
+// ── Baileys 7.0.0-rc13 fix: WhatsApp rejects fresh pairings (405) when the client says it is Platform.WEB. ──
+// Patched here at startup so it works even if the host skips npm "postinstall" or reuses an old node_modules.
+(function patchBaileysPlatform() {
+  try {
+    const f = require('path').join(__dirname, 'node_modules', '@whiskeysockets', 'baileys', 'lib', 'Utils', 'validate-connection.js');
+    const src = require('fs').readFileSync(f, 'utf8');
+    if (src.includes('Platform.WEB,')) {
+      require('fs').writeFileSync(f, src.replace('Platform.WEB,', 'Platform.MACOS,'));
+      console.log('Baileys patched: Platform.WEB -> Platform.MACOS');
+    } else if (src.includes('Platform.MACOS,')) {
+      console.log('Baileys platform patch already applied');
+    } else {
+      console.warn('Baileys platform patch: expected line not found (different Baileys version?)');
+    }
+  } catch (e) {
+    console.warn('Baileys platform patch could not be applied:', e.message);
+  }
+})();
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
