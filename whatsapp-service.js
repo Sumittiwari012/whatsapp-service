@@ -152,6 +152,28 @@ app.post('/logout', async (req, res) => {
   }
 });
 
+// ── Check whether a number is registered on WhatsApp (sends nothing) ──
+// Body: { phoneNumber }  ->  { exists: true|false }
+// 503 when the session is down, so callers can tell "couldn't check" apart from "not on WhatsApp".
+app.post('/check-number', async (req, res) => {
+  const { phoneNumber } = req.body;
+
+  if (!isReady) {
+    return res.status(503).json({ success: false, message: 'WhatsApp not connected yet' });
+  }
+  if (!phoneNumber) {
+    return res.status(400).json({ success: false, message: 'phoneNumber is required' });
+  }
+
+  try {
+    const [check] = (await sock.onWhatsApp(toJid(phoneNumber))) || [];
+    res.json({ exists: !!check?.exists });
+  } catch (err) {
+    console.error('Check failed:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ── Send a text-only message — just phoneNumber + message, no API key required ──
 app.post('/send-text', async (req, res) => {
   const { phoneNumber, message } = req.body;
