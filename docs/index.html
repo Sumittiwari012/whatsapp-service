@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>WhatsApp Connection Setup (Baileys)</title>
 <style>
   body { font-family: system-ui, sans-serif; text-align: center; padding: 40px; background: #f5f6f8; }
@@ -64,6 +65,10 @@
     const statusEl = document.getElementById('status');
     const qrImg = document.getElementById('qr-img');
     const urlInput = document.getElementById('serviceUrl');
+    // When the service itself serves this page, call that same address.
+    if (location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')) {
+      urlInput.value = location.origin;
+    }
     const sendBox = document.getElementById('send-box');
     const sendResult = document.getElementById('sendResult');
     const pdfBox = document.getElementById('pdf-box');
@@ -118,6 +123,8 @@
         return;
       }
 
+      const button = document.getElementById('sendBtn');
+      button.disabled = true;
       sendResult.style.color = '#555';
       sendResult.textContent = 'Sending...';
 
@@ -141,6 +148,8 @@
       } catch (err) {
         sendResult.style.color = '#dc3545';
         sendResult.textContent = '⚠️ Could not reach service: ' + err.message;
+      } finally {
+        button.disabled = false;
       }
     });
 
@@ -158,6 +167,8 @@
         return;
       }
 
+      const button = document.getElementById('sendPdfBtn');
+      button.disabled = true;
       pdfSendResult.style.color = '#555';
       pdfSendResult.textContent = 'Sending...';
 
@@ -184,6 +195,8 @@
       } catch (err) {
         pdfSendResult.style.color = '#dc3545';
         pdfSendResult.textContent = '⚠️ Could not reach service: ' + err.message;
+      } finally {
+        button.disabled = false;
       }
     });
 
