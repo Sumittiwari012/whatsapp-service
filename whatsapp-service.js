@@ -125,9 +125,9 @@ function toJid(phoneNumber) {
   return `${number}@s.whatsapp.net`;
 }
 
-// ── Serve the QR / test page from this same server (index.html must sit next to this file) ──
+// ── Serve the QR / test page from this same server (the page is in the docs folder) ──
 app.get('/', (req, res) => {
-  res.sendFile(require('path').join(__dirname, 'index.html'));
+  res.sendFile(require('path').join(__dirname, 'docs', 'index.html'));
 });
 
 app.get('/health', (req, res) => {
