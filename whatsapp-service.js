@@ -25,7 +25,8 @@ const {
   default: makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
-  fetchLatestBaileysVersion
+  fetchLatestBaileysVersion,
+  makeCacheableSignalKeyStore
 } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode');
 const pino = require('pino');
@@ -67,10 +68,16 @@ async function startSock() {
     }
     console.log('Using Baileys/WA version:', version);
 
+    const logger = pino({ level: 'silent' });
+
     sock = makeWASocket({
-      auth: state,
+      // keys are cached in memory so they are not re-read from disk on every send
+      auth: {
+        creds: state.creds,
+        keys: makeCacheableSignalKeyStore(state.keys, logger)
+      },
       version,
-      logger: pino({ level: 'silent' }),
+      logger,
       printQRInTerminal: false
     });
 
@@ -175,6 +182,7 @@ app.post('/check-number', async (req, res) => {
 });
 
 // ── Send a text-only message — just phoneNumber + message, no API key required ──
+// No registration check here (faster). Use /check-number if you need to verify a number.
 app.post('/send-text', async (req, res) => {
   const { phoneNumber, message } = req.body;
 
@@ -188,11 +196,9 @@ app.post('/send-text', async (req, res) => {
   const jid = toJid(phoneNumber);
 
   try {
-    const [check] = await sock.onWhatsApp(jid);
-    if (!check?.exists) {
-      return res.status(400).json({ success: false, message: 'This number is not registered on WhatsApp' });
-    }
+    console.time(`send ${jid}`);
     await sock.sendMessage(jid, { text: message });
+    console.timeEnd(`send ${jid}`);
     res.json({ success: true, message: 'Text sent successfully' });
   } catch (err) {
     console.error('Send failed:', err);
@@ -235,7 +241,8 @@ app.post('/send-invoice', upload.single('invoicePdf'), async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
-// Add this to the WhatsApp (Baileys) service, next to /send-text and /send-invoice.
+
+// ── Send an image from a link, with an optional caption ──
 // Body: { phoneNumber, imageUrl, caption }  ->  sends the image with the caption under it.
 app.post('/send-image', async (req, res) => {
   const { phoneNumber, imageUrl, caption } = req.body;
@@ -270,6 +277,7 @@ app.post('/send-image', async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
 app.listen(PORT, () => {
   console.log(`WhatsApp invoice service (Baileys) running on port ${PORT}`);
 });
